@@ -206,15 +206,21 @@ function telaCopia(){
   return `<h2>Cópia de segurança</h2><p class="mu">Os eventos ficam guardados neste celular. Salve uma cópia toda semana no WhatsApp ou no Drive.</p>
   <p class="mu" style="margin-top:8px">Última cópia: ${u?new Date(u).toLocaleDateString('pt-BR'):'nenhuma'}</p>
   <div class="acoes"><button class="btn p" id="salvarCopia">Salvar cópia</button></div>
-  <label for="restaurar">Trazer eventos de uma cópia</label><input type="file" id="restaurar" accept=".json,application/json">`;
+  <label for="restaurar">Trazer eventos de uma cópia</label><input type="file" id="restaurar" accept=".txt,.json,text/plain,application/json">`;
+}
+function baixar(arq){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(arq); a.download=arq.name; document.body.appendChild(a); a.click(); a.remove();
 }
 async function salvarCopia(){
-  const arq = new File([JSON.stringify(db)], `eventos-gcm-${hoje()}.json`, {type:'application/json'});
-  try{
-    if(navigator.canShare && navigator.canShare({files:[arq]})) await navigator.share({files:[arq]});
-    else { const a=document.createElement('a'); a.href=URL.createObjectURL(arq); a.download=arq.name; a.click() }
-    guarda.set('gcm-copia', new Date().toISOString()); desenhar();
-  }catch(e){ if(e.name!=='AbortError') toast('Não consegui gerar a cópia.') }
+  // .txt porque os celulares recusam compartilhar arquivo .json
+  const arq = new File([JSON.stringify(db)], `eventos-gcm-${hoje()}.txt`, {type:'text/plain'});
+  let enviado = false;
+  if(navigator.canShare && navigator.canShare({files:[arq]})){
+    try{ await navigator.share({files:[arq]}); enviado = true }
+    catch(e){ if(e.name==='AbortError') return }
+  }
+  if(!enviado){ baixar(arq); toast('Cópia salva na pasta Downloads: '+arq.name) }
+  guarda.set('gcm-copia', new Date().toISOString()); desenhar();
 }
 async function restaurar(arq){
   try{
